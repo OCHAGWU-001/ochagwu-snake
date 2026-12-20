@@ -1,0 +1,137 @@
+/* OCHAGWU Snake — pure game logic, shared by web UI, Android app and Node tests.
+   Author: Isaac Ochagwu Ijachi */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SnakeCore = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var COLS = 21, ROWS = 21;
+  var DIRS = { up: {x:0,y:-1}, down: {x:0,y:1}, left: {x:-1,y:0}, right: {x:1,y:0} };
+  var OPPOSITE = { up:'down', down:'up', left:'right', right:'left' };
+  var FOODS_PER_LEVEL = 5;
+
+  function key(c) { return c.x + ',' + c.y; }
+
+  /* Obstacle patterns unlock as levels rise. Cells stay clear of the centre spawn. */
+  function obstaclesForLevel(level) {
+    var obs = [], i;
+    if (level >= 2) { // four corner blocks
+      [[2,2],[3,2],[2,3],[17,2],[18,2],[18,3],[2,17],[2,18],[3,18],[17,18],[18,17],[18,18]]
+        .forEach(function (p) { obs.push({x:p[0], y:p[1]}); });
+    }
+    if (level >= 3) { // side pillars with a centre gap
+      for (i = 4; i <= 8; i++) { obs.push({x:5,y:i}); obs.push({x:15,y:20-i}); }
+      for (i = 12; i <= 16; i++) { obs.push({x:5,y:i}); obs.push({x:15,y:20-i}); }
+    }
+    if (level >= 4) { // inner cross arms (gap at centre)
+      [[10,5],[10,6],[10,14],[10,15],[5,10],[6,10],[14,10],[15,10]]
+        .forEach(function (p) { obs.push({x:p[0], y:p[1]}); });
+    }
+    if (level >= 5) { // diamond tips
+      [[10,2],[2,10],[18,10],[10,18]].forEach(function (p) { obs.push({x:p[0], y:p[1]}); });
+    }
+    return obs;
+  }
+
+  function speedForLevel(level) { return Math.max(70, 170 - (level - 1) * 16); } // ms per step
+  function levelForFoods(foods) { return 1 + Math.floor(foods / FOODS_PER_LEVEL); }
+
+  function createGame(opts) {
+    opts = opts || {};
+    var rng = opts.rng || Math.random;
+    var state = {
+      cols: COLS, rows: ROWS,
+      snake: [{x:10,y:10},{x:9,y:10},{x:8,y:10}],
+      dir: 'right', pendingDir: 'right',
+      food: null, bonus: null, bonusTicksLeft: 0,
+      score: 0, foods: 0, level: 1,
+      obstacles: obstaclesForLevel(1),
+      wrap: !!opts.wrap, alive: true, won: false, ticks: 0
+    };
+    state.food = placeFood(state, rng);
+    return state;
+  }
+
+  function occupied(state, c, ignoreTail) {
+    var body = ignoreTail ? state.snake.slice(0, -1) : state.snake;
+    for (var i = 0; i < body.length; i++) if (body[i].x === c.x && body[i].y === c.y) return true;
+    for (var j = 0; j < state.obstacles.length; j++)
+      if (state.obstacles[j].x === c.x && state.obstacles[j].y === c.y) return true;
+    return false;
+  }
+
+  function placeFood(state, rng) {
+    rng = rng || Math.random;
+    var free = [];
+    for (var y = 0; y < state.rows; y++) for (var x = 0; x < state.cols; x++) {
+      var c = {x:x, y:y};
+      if (!occupied(state, c, false) &&
+          !(state.bonus && state.bonus.x === x && state.bonus.y === y) &&
+          !(state.food && state.food.x === x && state.food.y === y)) free.push(c);
+    }
+    if (!free.length) return null;
+    return free[Math.floor(rng() * free.length)];
+  }
+
+  function setDirection(state, dir) {
+    if (!DIRS[dir] || !state.alive) return false;
+    if (state.snake.length > 1 && OPPOSITE[state.dir] === dir) return false; // no 180° turn
+    state.pendingDir = dir;
+    return true;
+  }
+
+  /* Advance one step. Returns an event string: move|eat|bonus|levelup|die|win */
+  function step(state, rng) {
+    if (!state.alive) return 'die';
+    rng = rng || Math.random;
+    state.dir = state.pendingDir;
+    var d = DIRS[state.dir];
+    var head = { x: state.snake[0].x + d.x, y: state.snake[0].y + d.y };
+    if (state.wrap) {
+      head.x = (head.x + state.cols) % state.cols;
+      head.y = (head.y + state.rows) % state.rows;
+    } else if (head.x < 0 || head.y < 0 || head.x >= state.cols || head.y >= state.rows) {
+      state.alive = false; return 'die';
+    }
+    var eatsFood = state.food && head.x === state.food.x && head.y === state.food.y;
+    var eatsBonus = state.bonus && head.x === state.bonus.x && head.y === state.bonus.y;
+    var grows = eatsFood || eatsBonus;
+    if (occupied(state, head, !grows)) { state.alive = false; return 'die'; }
+    state.snake.unshift(head);
+    if (!grows) state.snake.pop();
+    state.ticks++;
+
+    if (state.bonus && !eatsBonus) {
+      state.bonusTicksLeft--;
+      if (state.bonusTicksLeft <= 0) state.bonus = null;
+    }
+    if (eatsBonus) {
+      state.score += 50; state.bonus = null; state.bonusTicksLeft = 0;
+      return 'bonus';
+    }
+    if (eatsFood) {
+      state.foods++;
+      state.score += 10 + (state.level - 1) * 2;
+      var newLevel = levelForFoods(state.foods);
+      var levelled = newLevel > state.level;
+      if (levelled) {
+        state.level = newLevel;
+        state.obstacles = obstaclesForLevel(newLevel)
+          .filter(function (o) { return !state.snake.some(function (s) { return s.x === o.x && s.y === o.y; }); });
+      }
+      state.food = placeFood(state, rng);
+      if (!state.food) { state.won = true; state.alive = false; return 'win'; }
+      if (state.foods % FOODS_PER_LEVEL === 0 && !state.bonus) {
+        state.bonus = placeFood(state, rng);
+        state.bonusTicksLeft = 45; // ~ a few seconds at level speed
+      }
+      return levelled ? 'levelup' : 'eat';
+    }
+    return 'move';
+  }
+
+  return { COLS: COLS, ROWS: ROWS, DIRS: DIRS, FOODS_PER_LEVEL: FOODS_PER_LEVEL,
+           obstaclesForLevel: obstaclesForLevel, speedForLevel: speedForLevel,
+           levelForFoods: levelForFoods, createGame: createGame,
+           placeFood: placeFood, setDirection: setDirection, step: step };
+});

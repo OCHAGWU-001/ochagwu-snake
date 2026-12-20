@@ -1,0 +1,37 @@
+# OCHAGWU Snake 🐍
+
+A polished, **fully offline** Snake game with levels, obstacles, golden bonus
+fruit and a persistent high score — no account, no tracking, no internet needed.
+
+**Author: Isaac Ochagwu Ijachi**
+
+![OCHAGWU Snake screenshot](screenshot.png)
+
+## Features
+
+- **Levels** — every 5 apples you level up: the snake speeds up and new
+  obstacle patterns appear (corner blocks, pillars, cross arms, diamond tips)
+- **Golden bonus fruit** ⭐ — appears on level-up, worth **+50**, vanishes fast
+- **Score, best, level and length** tracked live; best score saved on-device
+- **Walls or Wrap mode** — classic deadly walls, or wrap around the edges
+- **Controls for everything** — arrow keys / WASD, swipe, or the on-screen
+  D-pad; `Space`/`Enter` to start or pause, `P` to pause
+- **Sound effects** (mutable) and auto-pause when you switch apps
+- Neon board with a gradient snake whose eyes follow its direction
+
+## Run it
+
+Open `index.html` in any browser — that's it. No build step, no dependencies.
+
+An Android build (WebView wrapper, same offline app) lives in `android/`;
+build it with `android/build-apk.sh` (needs JDK 17 + Android SDK build-tools 34).
+Package: `com.isaac.ochagwusnake`, version 1.0.
+
+## Tests
+
+```bash
+node tests/test_core.js   # 14 tests for the pure game logic
+```
+
+All game rules (movement, collisions, levels, obstacles, bonus fruit) live in
+`snake-core.js`, shared by the web UI, the Android app and the Node tests.
