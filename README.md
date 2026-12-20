@@ -16,7 +16,7 @@ fruit and a persistent high score — no account, no tracking, no internet neede
 - **Walls or Wrap mode** — classic deadly walls, or wrap around the edges
 - **Controls for everything** — arrow keys / WASD, swipe, or the on-screen
   D-pad; `Space`/`Enter` to start or pause, `P` to pause
-- **Sound effects** (mutable) and auto-pause when you switch apps
+- **Sound effects + haptic buzz** on eat/bonus/game-over (mutable with sound) and auto-pause when you switch apps
 - Neon board with a gradient snake whose eyes follow its direction
 
 ## Run it

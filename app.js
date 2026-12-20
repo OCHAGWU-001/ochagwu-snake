@@ -14,6 +14,9 @@
   var best = parseInt(localStorage.getItem('snake-best') || '0', 10) || 0;
   var audio = null;
 
+  function buzz(pattern) {
+    if (sound && navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} }
+  }
   function beep(freq, ms) {
     if (!sound) return;
     try {
@@ -115,8 +118,8 @@
   function tick() {
     if (!running || paused) return;
     var ev = C.step(game);
-    if (ev === 'eat') beep(660, 90);
-    else if (ev === 'bonus') { beep(990, 140); setTimeout(function () { beep(1320, 140); }, 90); }
+    if (ev === 'eat') { beep(660, 90); buzz(18); }
+    else if (ev === 'bonus') { buzz([30, 40, 30]); beep(990, 140); setTimeout(function () { beep(1320, 140); }, 90); }
     else if (ev === 'levelup') { beep(523, 110); setTimeout(function () { beep(784, 160); }, 100); schedule(); }
     draw();
     if (ev === 'die' || ev === 'win') gameOver(ev === 'win');
@@ -130,7 +133,7 @@
   }
   function gameOver(won) {
     running = false; clearInterval(timer);
-    beep(won ? 1046 : 180, won ? 300 : 350);
+    beep(won ? 1046 : 180, won ? 300 : 350); buzz(won ? [60, 60, 120] : 220);
     var isBest = game.score > best;
     if (isBest) { best = game.score; localStorage.setItem('snake-best', String(best)); }
     draw();
