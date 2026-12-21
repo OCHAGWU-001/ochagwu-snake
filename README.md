@@ -24,8 +24,15 @@ fruit and a persistent high score — no account, no tracking, no internet neede
 Open `index.html` in any browser — that's it. No build step, no dependencies.
 
 An Android build (WebView wrapper, same offline app) lives in `android/`;
-build it with `android/build-apk.sh` (needs JDK 17 + Android SDK build-tools 34).
-Package: `com.isaac.ochagwusnake`, version 1.0.
+build it with `android/build-apk.sh` (needs JDK 17 + Android SDK platform 36 /
+build-tools 36; set `BUNDLETOOL_JAR` to also emit the Play .aab).
+Package: `com.isaac.ochagwusnake`, version 1.1 (versionCode 2), targetSdk 36,
+minSdk 24, adaptive icon, no permissions. Default signing is the local DEBUG
+keystore (direct install only, NOT Play-uploadable); set `SNAKE_KEYSTORE`,
+`SNAKE_KS_PASS`, `SNAKE_KEY_ALIAS`, `SNAKE_KEY_PASS` for a release build with
+Isaac's upload keystore, which is never committed.
+Privacy policy: `PRIVACY.md`. Store listing / Data safety / content rating
+drafts: `STORE-LISTING.md`. Assets in `store/`.
 
 ## Tests
 
