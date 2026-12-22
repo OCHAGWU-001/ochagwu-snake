@@ -11,8 +11,12 @@
   var game = null, timer = null, running = false, paused = false;
   var wrap = localStorage.getItem('snake-wrap') === '1';
   var sound = localStorage.getItem('snake-sound') !== '0';
+  var speedMode = localStorage.getItem('snake-speed') || 'normal';
+  if (!C.SPEED_MODES[speedMode]) speedMode = 'normal';
   var best = parseInt(localStorage.getItem('snake-best') || '0', 10) || 0;
   var audio = null;
+  var christmas = C.isChristmasSeason();
+  if (christmas) document.body.classList.add('christmas');
 
   function buzz(pattern) {
     if (sound && navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} }
@@ -46,6 +50,14 @@
     ctx.fillStyle = 'rgba(255,255,255,0.035)';
     for (y = 0; y < C.ROWS; y++) for (x = 0; x < C.COLS; x++)
       if ((x + y) % 2 === 0) ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+    if (christmas) { // falling snow, deterministic per frame time
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      for (var si = 0; si < 70; si++) {
+        var sx = (si * 97 + (Date.now() / 28) * (1 + (si % 3) * 0.4)) % canvas.width;
+        var sy = (si * 57 + Date.now() / 16 * (1 + (si % 4) * 0.3)) % canvas.height;
+        ctx.beginPath(); ctx.arc(sx, sy, 1.6 + (si % 3), 0, Math.PI * 2); ctx.fill();
+      }
+    }
     if (!game) return;
 
     ctx.fillStyle = '#3f6212';
@@ -76,7 +88,7 @@
       ctx.shadowBlur = 0;
       ctx.fillStyle = '#92400e'; ctx.font = 'bold ' + Math.round(CELL * 0.5) + 'px sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('★', bx, by + 1);
+      ctx.fillText(christmas ? '🎁' : '★', bx, by + 1);
     }
 
     for (i = game.snake.length - 1; i >= 0; i--) {
@@ -99,10 +111,15 @@
     }
     $('score').textContent = game.score;
     $('best').textContent = Math.max(best, game.score);
-    $('level').textContent = game.level;
+    $('level').textContent = game.level + ' · ' + C.levelName(game.level);
     $('length').textContent = game.snake.length;
   }
 
+  function showToast() {
+    var t = $('toast'); if (!t) return;
+    t.textContent = (christmas ? '🎄 ' : '') + 'Level ' + game.level + ' — ' + C.levelName(game.level) + '!';
+    t.classList.add('show'); setTimeout(function(){ t.classList.remove('show'); }, 1600);
+  }
   function showOverlay(title, text, btn) {
     $('overlay-title').textContent = title;
     $('overlay-text').innerHTML = text;
@@ -113,14 +130,14 @@
 
   function schedule() {
     clearInterval(timer);
-    timer = setInterval(tick, C.speedForLevel(game.level));
+    timer = setInterval(tick, C.speedForLevel(game.level, speedMode));
   }
   function tick() {
     if (!running || paused) return;
     var ev = C.step(game);
     if (ev === 'eat') { beep(660, 90); buzz(18); }
     else if (ev === 'bonus') { buzz([30, 40, 30]); beep(990, 140); setTimeout(function () { beep(1320, 140); }, 90); }
-    else if (ev === 'levelup') { beep(523, 110); setTimeout(function () { beep(784, 160); }, 100); schedule(); }
+    else if (ev === 'levelup') { showToast(); beep(523, 110); setTimeout(function () { beep(784, 160); }, 100); schedule(); }
     draw();
     if (ev === 'die' || ev === 'win') gameOver(ev === 'win');
   }
@@ -187,12 +204,30 @@
     $('wrap-btn').textContent = wrap ? '🌀 Wrap' : '🧱 Walls';
     $('wrap-btn').setAttribute('aria-pressed', String(wrap));
     $('sound-btn').textContent = sound ? '🔊 Sound' : '🔇 Muted';
+    $('speed-btn').textContent = { chill: '🐢 Chill', normal: '🐍 Normal', turbo: '🚀 Turbo' }[speedMode];
+    $('speed-btn').setAttribute('aria-label', 'Speed mode: ' + speedMode + '. Tap to change.');
     $('sound-btn').setAttribute('aria-pressed', String(sound));
   }
   $('wrap-btn').addEventListener('click', function () {
     wrap = !wrap; localStorage.setItem('snake-wrap', wrap ? '1' : '0');
     if (game) game.wrap = wrap;
-    syncToggles();
+    if (christmas) {
+    document.querySelector('h1').innerHTML = '🎄 OCHAGWU <span>Snake</span> 🎅';
+    document.querySelector('.tag').textContent = 'Merry Christmas! Eat, level up, grab the golden gift 🎁';
+    $('overlay-text').innerHTML = 'Christmas theme until Dec 27.<br>Golden gift = +50, but it vanishes fast!';
+  }
+  syncToggles();
+  });
+  $('speed-btn').addEventListener('click', function () {
+    speedMode = C.nextSpeedMode(speedMode);
+    localStorage.setItem('snake-speed', speedMode);
+    if (christmas) {
+    document.querySelector('h1').innerHTML = '🎄 OCHAGWU <span>Snake</span> 🎅';
+    document.querySelector('.tag').textContent = 'Merry Christmas! Eat, level up, grab the golden gift 🎁';
+    $('overlay-text').innerHTML = 'Christmas theme until Dec 27.<br>Golden gift = +50, but it vanishes fast!';
+  }
+  syncToggles();
+    if (running && !paused) schedule();
   });
   $('sound-btn').addEventListener('click', function () {
     sound = !sound; localStorage.setItem('snake-sound', sound ? '1' : '0'); syncToggles();
@@ -201,6 +236,11 @@
     if (document.hidden && running && !paused) togglePause();
   });
 
+  if (christmas) {
+    document.querySelector('h1').innerHTML = '🎄 OCHAGWU <span>Snake</span> 🎅';
+    document.querySelector('.tag').textContent = 'Merry Christmas! Eat, level up, grab the golden gift 🎁';
+    $('overlay-text').innerHTML = 'Christmas theme until Dec 27.<br>Golden gift = +50, but it vanishes fast!';
+  }
   syncToggles();
   game = C.createGame({ wrap: wrap });
   draw();

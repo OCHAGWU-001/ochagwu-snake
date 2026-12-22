@@ -30,7 +30,25 @@
     if (level >= 5) { // diamond tips
       [[10,2],[2,10],[18,10],[10,18]].forEach(function (p) { obs.push({x:p[0], y:p[1]}); });
     }
-    return obs;
+    if (level >= 6) { // twin gates
+      [[7,7],[7,13],[13,7],[13,13]].forEach(function (p) { obs.push({x:p[0], y:p[1]}); });
+    }
+    if (level >= 7) { // zigzag sentinels
+      [[4,10],[8,4],[12,16],[16,10]].forEach(function (p) { obs.push({x:p[0], y:p[1]}); });
+    }
+    if (level >= 8) { // inner ring corners
+      [[8,8],[12,8],[8,12],[12,12]].forEach(function (p) { obs.push({x:p[0], y:p[1]}); });
+    }
+    if (level >= 9) { // arrowheads
+      [[10,8],[10,12],[8,10],[12,10]].forEach(function (p) { obs.push({x:p[0], y:p[1]}); });
+    }
+    if (level >= 10) { // fortress posts (levels keep rising past 10, speed capped)
+      [[6,6],[14,6],[6,14],[14,14]].forEach(function (p) { obs.push({x:p[0], y:p[1]}); });
+    }
+    // de-duplicate (patterns overlap at high levels)
+    var seen={}, out=[];
+    obs.forEach(function(o){var k=o.x+','+o.y; if(!seen[k]){seen[k]=1;out.push(o);}});
+    return out;
   }
 
   var SPEED_MODES = { chill: 1.45, normal: 1, turbo: 0.68 };
@@ -45,6 +63,13 @@
     return order[(i + 1) % order.length] || 'normal';
   }
   function levelForFoods(foods) { return 1 + Math.floor(foods / FOODS_PER_LEVEL); }
+  var LEVEL_NAMES = ['Meadow','Corner Blocks','Pillars','Crossroads','Diamond','Twin Gates','Zigzag','Inner Ring','Arrowheads','Fortress'];
+  function levelName(level) { return level <= 10 ? LEVEL_NAMES[level-1] : 'Fortress +' + (level-10); }
+  /* Christmas theme: Dec 1-27, auto-off Dec 28 (3 days after Christmas). */
+  function isChristmasSeason(date) {
+    var d = date || new Date();
+    return d.getMonth() === 11 && d.getDate() >= 1 && d.getDate() <= 27;
+  }
 
   function createGame(opts) {
     opts = opts || {};
@@ -143,6 +168,6 @@
   return { COLS: COLS, ROWS: ROWS, DIRS: DIRS, FOODS_PER_LEVEL: FOODS_PER_LEVEL,
            obstaclesForLevel: obstaclesForLevel, speedForLevel: speedForLevel,
            SPEED_MODES: SPEED_MODES, nextSpeedMode: nextSpeedMode,
-           levelForFoods: levelForFoods, createGame: createGame,
+           levelForFoods: levelForFoods, levelName: levelName, isChristmasSeason: isChristmasSeason, createGame: createGame,
            placeFood: placeFood, setDirection: setDirection, step: step };
 });

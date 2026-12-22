@@ -27,7 +27,7 @@ Open `index.html` in any browser — that's it. No build step, no dependencies.
 An Android build (WebView wrapper, same offline app) lives in `android/`;
 build it with `android/build-apk.sh` (needs JDK 17 + Android SDK platform 36 /
 build-tools 36; set `BUNDLETOOL_JAR` to also emit the Play .aab).
-Package: `com.isaac.ochagwusnake`, version 1.2 (versionCode 3), targetSdk 36,
+Package: `com.isaac.ochagwusnake`, version 1.3 (versionCode 4), targetSdk 36,
 minSdk 24, adaptive icon, no permissions. Default signing is the local DEBUG
 keystore (direct install only, NOT Play-uploadable); set `SNAKE_KEYSTORE`,
 `SNAKE_KS_PASS`, `SNAKE_KEY_ALIAS`, `SNAKE_KEY_PASS` for a release build with
@@ -38,8 +38,12 @@ drafts: `STORE-LISTING.md`. Assets in `store/`.
 ## Tests
 
 ```bash
-node tests/test_core.js   # 16 tests for the pure game logic
+node tests/test_core.js   # 18 tests for the pure game logic
 ```
 
 All game rules (movement, collisions, levels, obstacles, bonus fruit) live in
 `snake-core.js`, shared by the web UI, the Android app and the Node tests.
+
+
+## v1.3 (22 Dec 2026)
+Christmas theme (Dec 1–27, auto-off Dec 28), levels 6–10 with new obstacles, named levels, level-up toast, golden gift bonus. By Isaac Ochagwu Ijachi.

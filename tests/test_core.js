@@ -125,4 +125,22 @@ t('nextSpeedMode cycles chill -> normal -> turbo', () => {
   assert.strictEqual(C.nextSpeedMode('turbo'), 'chill');
 });
 
+
+t('v1.3 levels 6-10 add obstacles, no duplicates, centre clear', () => {
+  for (let l=6;l<=10;l++) assert.ok(C.obstaclesForLevel(l).length > C.obstaclesForLevel(l-1).length, 'level '+l);
+  const o=C.obstaclesForLevel(10), keys=new Set(o.map(p=>p.x+','+p.y));
+  assert.strictEqual(keys.size,o.length);
+  assert.ok(!o.some(p=>p.x===10&&p.y===10));
+  assert.strictEqual(C.levelName(1),'Meadow'); assert.strictEqual(C.levelName(10),'Fortress');
+  assert.strictEqual(C.levelName(12),'Fortress +2');
+});
+t('christmas theme Dec1-27 only, off Dec28', () => {
+  assert.ok(C.isChristmasSeason(new Date(2026,11,1)));
+  assert.ok(C.isChristmasSeason(new Date(2026,11,25)));
+  assert.ok(C.isChristmasSeason(new Date(2026,11,27)));
+  assert.ok(!C.isChristmasSeason(new Date(2026,11,28)));
+  assert.ok(!C.isChristmasSeason(new Date(2026,10,30)));
+  assert.ok(!C.isChristmasSeason(new Date(2027,0,1)));
+});
+
 console.log(`\n${n} tests passed`);
