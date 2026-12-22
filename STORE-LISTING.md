@@ -14,5 +14,5 @@
 - Content rating (IARC): Everyone expected — no violence beyond cartoon
   snake gameplay, no ads, IAP, chat or user content.
 - Ads declaration: No ads. Target audience: general / 13+.
-- Release: signed .aab, targetSdk 36, versionCode 2 / v1.1. Upload keystore
+- Release: signed .aab, targetSdk 36, versionCode 3 / v1.2. Upload keystore
   held by Isaac outside the repo; enrol in Play App Signing.

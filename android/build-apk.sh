@@ -19,7 +19,7 @@ BT="$SDK/build-tools/36.0.0"
 AJAR="$SDK/platforms/android-36/android.jar"
 APP="$HOME/workspace/github-apps/ochagwu-snake/android"
 ROOT="$(dirname "$APP")"
-VERSION_NAME="1.1"; VERSION_CODE=2
+VERSION_NAME="1.2"; VERSION_CODE=3
 OUT="$APP/builds"; mkdir -p "$OUT" "$APP/obj" "$APP/gen" "$APP/assets"
 cd "$APP"
 # Keep the WebView assets identical to the web app (single source of truth).

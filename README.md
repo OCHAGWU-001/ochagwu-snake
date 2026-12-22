@@ -13,6 +13,7 @@ fruit and a persistent high score — no account, no tracking, no internet neede
   obstacle patterns appear (corner blocks, pillars, cross arms, diamond tips)
 - **Golden bonus fruit** ⭐ — appears on level-up, worth **+50**, vanishes fast
 - **Score, best, level and length** tracked live; best score saved on-device
+- **Speed modes** — 🐢 Chill, 🐍 Normal or 🚀 Turbo, remembered between games
 - **Walls or Wrap mode** — classic deadly walls, or wrap around the edges
 - **Controls for everything** — arrow keys / WASD, swipe, or the on-screen
   D-pad; `Space`/`Enter` to start or pause, `P` to pause
@@ -26,7 +27,7 @@ Open `index.html` in any browser — that's it. No build step, no dependencies.
 An Android build (WebView wrapper, same offline app) lives in `android/`;
 build it with `android/build-apk.sh` (needs JDK 17 + Android SDK platform 36 /
 build-tools 36; set `BUNDLETOOL_JAR` to also emit the Play .aab).
-Package: `com.isaac.ochagwusnake`, version 1.1 (versionCode 2), targetSdk 36,
+Package: `com.isaac.ochagwusnake`, version 1.2 (versionCode 3), targetSdk 36,
 minSdk 24, adaptive icon, no permissions. Default signing is the local DEBUG
 keystore (direct install only, NOT Play-uploadable); set `SNAKE_KEYSTORE`,
 `SNAKE_KS_PASS`, `SNAKE_KEY_ALIAS`, `SNAKE_KEY_PASS` for a release build with
@@ -37,7 +38,7 @@ drafts: `STORE-LISTING.md`. Assets in `store/`.
 ## Tests
 
 ```bash
-node tests/test_core.js   # 14 tests for the pure game logic
+node tests/test_core.js   # 16 tests for the pure game logic
 ```
 
 All game rules (movement, collisions, levels, obstacles, bonus fruit) live in
