@@ -33,7 +33,17 @@
     return obs;
   }
 
-  function speedForLevel(level) { return Math.max(70, 170 - (level - 1) * 16); } // ms per step
+  var SPEED_MODES = { chill: 1.45, normal: 1, turbo: 0.68 };
+  function speedForLevel(level, mode) {
+    var base = Math.max(70, 170 - (level - 1) * 16); // ms per step, normal mode
+    var factor = SPEED_MODES[mode] || 1;
+    return Math.max(45, Math.round(base * factor));
+  }
+  function nextSpeedMode(mode) {
+    var order = ['chill', 'normal', 'turbo'];
+    var i = order.indexOf(mode);
+    return order[(i + 1) % order.length] || 'normal';
+  }
   function levelForFoods(foods) { return 1 + Math.floor(foods / FOODS_PER_LEVEL); }
 
   function createGame(opts) {
@@ -132,6 +142,7 @@
 
   return { COLS: COLS, ROWS: ROWS, DIRS: DIRS, FOODS_PER_LEVEL: FOODS_PER_LEVEL,
            obstaclesForLevel: obstaclesForLevel, speedForLevel: speedForLevel,
+           SPEED_MODES: SPEED_MODES, nextSpeedMode: nextSpeedMode,
            levelForFoods: levelForFoods, createGame: createGame,
            placeFood: placeFood, setDirection: setDirection, step: step };
 });

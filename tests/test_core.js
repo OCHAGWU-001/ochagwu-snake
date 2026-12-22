@@ -111,4 +111,18 @@ t('food never spawns on snake or obstacles (500 tries)', () => {
   }
 });
 
+t('speed modes scale the step interval', () => {
+  assert.ok(C.speedForLevel(1, 'chill') > C.speedForLevel(1, 'normal'));
+  assert.ok(C.speedForLevel(1, 'turbo') < C.speedForLevel(1, 'normal'));
+  assert.strictEqual(C.speedForLevel(1, 'normal'), C.speedForLevel(1));
+  assert.strictEqual(C.speedForLevel(1, 'bogus'), C.speedForLevel(1));
+  assert.ok(C.speedForLevel(99, 'turbo') >= 45);
+});
+
+t('nextSpeedMode cycles chill -> normal -> turbo', () => {
+  assert.strictEqual(C.nextSpeedMode('chill'), 'normal');
+  assert.strictEqual(C.nextSpeedMode('normal'), 'turbo');
+  assert.strictEqual(C.nextSpeedMode('turbo'), 'chill');
+});
+
 console.log(`\n${n} tests passed`);

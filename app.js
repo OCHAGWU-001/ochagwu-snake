@@ -11,6 +11,8 @@
   var game = null, timer = null, running = false, paused = false;
   var wrap = localStorage.getItem('snake-wrap') === '1';
   var sound = localStorage.getItem('snake-sound') !== '0';
+  var speedMode = localStorage.getItem('snake-speed') || 'normal';
+  if (!C.SPEED_MODES[speedMode]) speedMode = 'normal';
   var best = parseInt(localStorage.getItem('snake-best') || '0', 10) || 0;
   var audio = null;
 
@@ -113,7 +115,7 @@
 
   function schedule() {
     clearInterval(timer);
-    timer = setInterval(tick, C.speedForLevel(game.level));
+    timer = setInterval(tick, C.speedForLevel(game.level, speedMode));
   }
   function tick() {
     if (!running || paused) return;
@@ -187,12 +189,20 @@
     $('wrap-btn').textContent = wrap ? '🌀 Wrap' : '🧱 Walls';
     $('wrap-btn').setAttribute('aria-pressed', String(wrap));
     $('sound-btn').textContent = sound ? '🔊 Sound' : '🔇 Muted';
+    $('speed-btn').textContent = { chill: '🐢 Chill', normal: '🐍 Normal', turbo: '🚀 Turbo' }[speedMode];
+    $('speed-btn').setAttribute('aria-label', 'Speed mode: ' + speedMode + '. Tap to change.');
     $('sound-btn').setAttribute('aria-pressed', String(sound));
   }
   $('wrap-btn').addEventListener('click', function () {
     wrap = !wrap; localStorage.setItem('snake-wrap', wrap ? '1' : '0');
     if (game) game.wrap = wrap;
     syncToggles();
+  });
+  $('speed-btn').addEventListener('click', function () {
+    speedMode = C.nextSpeedMode(speedMode);
+    localStorage.setItem('snake-speed', speedMode);
+    syncToggles();
+    if (running && !paused) schedule();
   });
   $('sound-btn').addEventListener('click', function () {
     sound = !sound; localStorage.setItem('snake-sound', sound ? '1' : '0'); syncToggles();
