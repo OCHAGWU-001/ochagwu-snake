@@ -144,6 +144,13 @@
 
   function start() {
     game = C.createGame({ wrap: wrap });
+    try { // Rewarded-ad Golden Boost: start with a golden fruit (+50)
+      var boost = JSON.parse(localStorage.getItem('ochagwu_golden_boost') || '{}');
+      if (boost.count > 0) {
+        boost.count--; localStorage.setItem('ochagwu_golden_boost', JSON.stringify(boost));
+        game.bonus = C.placeFood(game); game.bonusTicksLeft = game.bonus ? 90 : 0;
+      }
+    } catch (e) {}
     running = true; paused = false;
     $('pause-btn').textContent = '⏸ Pause';
     hideOverlay(); draw(); schedule();
@@ -159,6 +166,7 @@
       ' · Length ' + game.snake.length +
       (isBest ? '<br>🎉 New personal best!' : '<br>Best: ' + best),
       '▶ Play again');
+    if (window.OchagwuAds) window.OchagwuAds.naturalBreak(); // sparse interstitial, free only
   }
   function togglePause() {
     if (!running) return;

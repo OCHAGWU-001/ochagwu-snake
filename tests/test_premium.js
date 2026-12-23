@@ -1,0 +1,43 @@
+const assert = require('assert');
+const P = require('../premium.js');
+let n = 0; const eq = (a,b,m)=>{assert.strictEqual(a,b,m);n++;};
+eq(P.pickHouseApp(P.HOUSE_APPS, '9PLC2J6NTM3C', 0).id !== '9PLC2J6NTM3C', true);
+eq(P.pickHouseApp(P.HOUSE_APPS, 'x', 7).id, P.pickHouseApp(P.HOUSE_APPS, 'x', 0).id);
+const now = 1000000000000;
+eq(P.entitlementActive({premium:true, checkedAt:now-1000}, now), true);
+eq(P.entitlementActive({premium:true, checkedAt:now-P.GRACE_MS-1}, now), false);
+eq(P.entitlementActive(null, now), false);
+const cfg = {mgUnits:{banner:'b',interstitial:'i',rewarded:'r'}, freeFeatures:['play']};
+const free = {consent:true, premium:false, firstLaunch:false, rewardPass:false};
+eq(P.canShowAds({mgUnits:{}}, free), false, 'no units = no ads');
+eq(P.canShowAds(cfg, {...free, consent:false}), false, 'no consent = no ads');
+eq(P.canShowAds(cfg, {...free, premium:true}), false, 'premium = no ads');
+eq(P.canShowAds(cfg, {...free, firstLaunch:true}), false, 'first launch = no ads');
+eq(P.canShowAds(cfg, {...free, rewardPass:true}), false, 'pro pass = no ads');
+eq(P.canShowAds(cfg, free), true);
+eq(P.canReward(cfg, {...free, firstLaunch:true}), true, 'rewarded user-chosen ok first launch');
+eq(P.canReward(cfg, {...free, consent:false}), false, 'rewarded needs consent');
+eq(P.canReward(cfg, {...free, premium:true}), false, 'premium no rewarded');
+eq(P.AD_TYPES.banner, 3); eq(P.AD_TYPES.interstitial, 4); eq(P.AD_TYPES.rewarded, 6);
+// interstitial: sparse / not annoying
+eq(P.interstitialDue(cfg, free, now, now-60000, 5, 0), false, 'warmup 90s');
+eq(P.interstitialDue(cfg, free, now, now-120000, 2, 0), false, 'needs 3 breaks');
+eq(P.interstitialDue(cfg, free, now, now-120000, 3, now-60000), false, '5min cooldown');
+eq(P.interstitialDue(cfg, free, now, now-120000, 3, now-P.INTERSTITIAL_COOLDOWN_MS-1), true);
+eq(P.interstitialDue(cfg, {...free, premium:true}, now, now-120000, 9, 0), false);
+// reward only on MG completeStatus=1 for our unit
+eq(P.rewardGranted({unitId:'r', completeStatus:1, advertStatus:1}, 'r'), true);
+eq(P.rewardGranted({unitId:'r', completeStatus:'1'}, 'r'), true);
+eq(P.rewardGranted({unitId:'r', completeStatus:0}, 'r'), false, 'not finished = no reward');
+eq(P.rewardGranted({unitId:'other', completeStatus:1}, 'r'), false, 'wrong unit');
+eq(P.rewardGranted({unitId:'r', completeStatus:1, advertStatus:3}, 'r'), false, 'no creative');
+eq(P.rewardGranted(null, 'r'), false);
+eq(P.gate(cfg, {premium:false}, 'play'), true);
+eq(P.gate(cfg, {premium:false}, 'skins'), false);
+eq(P.gate({freeFeatures:[]}, {premium:true}, 'skins'), true);
+// helper JSON parse (Premium wiring)
+eq(P.parseHelperOut('noise\n{"premium":true,"status":"Succeeded"}').premium, true);
+eq(P.parseHelperOut('{"premium":false,"status":"check"}').premium, false);
+eq(P.parseHelperOut('not json'), null);
+eq(P.parseHelperOut(''), null);
+console.log(`premium/ads tests: ALL PASS (${n} checks)`);
