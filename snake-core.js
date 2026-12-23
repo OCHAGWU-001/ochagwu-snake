@@ -60,7 +60,8 @@
   function nextSpeedMode(mode) {
     var order = ['chill', 'normal', 'turbo'];
     var i = order.indexOf(mode);
-    return order[(i + 1) % order.length] || 'normal';
+    if (i < 0) return 'normal'; // unknown/missing mode falls back to normal
+    return order[(i + 1) % order.length];
   }
   function levelForFoods(foods) { return 1 + Math.floor(foods / FOODS_PER_LEVEL); }
   var LEVEL_NAMES = ['Meadow','Corner Blocks','Pillars','Crossroads','Diamond','Twin Gates','Zigzag','Inner Ring','Arrowheads','Fortress'];
@@ -151,14 +152,20 @@
       var levelled = newLevel > state.level;
       if (levelled) {
         state.level = newLevel;
+        // New obstacles must not land on the snake or on a live bonus fruit
+        // (an obstacle over the bonus would make it lethal to collect).
         state.obstacles = obstaclesForLevel(newLevel)
-          .filter(function (o) { return !state.snake.some(function (s) { return s.x === o.x && s.y === o.y; }); });
+          .filter(function (o) {
+            return !state.snake.some(function (s) { return s.x === o.x && s.y === o.y; }) &&
+                   !(state.bonus && state.bonus.x === o.x && state.bonus.y === o.y);
+          });
       }
       state.food = placeFood(state, rng);
       if (!state.food) { state.won = true; state.alive = false; return 'win'; }
       if (state.foods % FOODS_PER_LEVEL === 0 && !state.bonus) {
         state.bonus = placeFood(state, rng);
-        state.bonusTicksLeft = 45; // ~ a few seconds at level speed
+        // ~ a few seconds at level speed; no timer if there was no room for it
+        state.bonusTicksLeft = state.bonus ? 45 : 0;
       }
       return levelled ? 'levelup' : 'eat';
     }

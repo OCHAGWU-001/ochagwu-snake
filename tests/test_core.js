@@ -143,4 +143,194 @@ t('christmas theme Dec1-27 only, off Dec28', () => {
   assert.ok(!C.isChristmasSeason(new Date(2027,0,1)));
 });
 
+/* --- Edge cases added 23 Dec 2026 --- */
+
+t('wrap mode wraps on all four edges', () => {
+  const cases = [
+    [{ x: 0, y: 10 }, { x: 1, y: 10 }, 'left', { x: 20, y: 10 }],
+    [{ x: 20, y: 10 }, { x: 19, y: 10 }, 'right', { x: 0, y: 10 }],
+    [{ x: 10, y: 0 }, { x: 10, y: 1 }, 'up', { x: 10, y: 20 }],
+    [{ x: 10, y: 20 }, { x: 10, y: 19 }, 'down', { x: 10, y: 0 }],
+  ];
+  for (const [head, neck, dir, want] of cases) {
+    const g = C.createGame({ rng: rng0, wrap: true }); g.food = { x: 5, y: 5 };
+    g.snake = [head, neck]; g.dir = dir; g.pendingDir = dir;
+    assert.strictEqual(C.step(g, rng0), 'move', dir);
+    assert.deepStrictEqual(g.snake[0], want, dir);
+    assert.strictEqual(g.alive, true, dir);
+  }
+});
+
+t('walls mode kills on all four edges', () => {
+  const cases = [
+    [{ x: 0, y: 10 }, { x: 1, y: 10 }, 'left'],
+    [{ x: 20, y: 10 }, { x: 19, y: 10 }, 'right'],
+    [{ x: 10, y: 0 }, { x: 10, y: 1 }, 'up'],
+    [{ x: 10, y: 20 }, { x: 10, y: 19 }, 'down'],
+  ];
+  for (const [head, neck, dir] of cases) {
+    const g = C.createGame({ rng: rng0 }); g.food = { x: 5, y: 5 };
+    g.snake = [head, neck]; g.dir = dir; g.pendingDir = dir;
+    assert.strictEqual(C.step(g, rng0), 'die', dir);
+    assert.strictEqual(g.alive, false, dir);
+  }
+});
+
+t('wrapping into an obstacle or your own body still kills', () => {
+  const g = C.createGame({ rng: rng0, wrap: true }); g.food = { x: 5, y: 5 };
+  g.snake = [{ x: 20, y: 10 }, { x: 19, y: 10 }]; g.obstacles = [{ x: 0, y: 10 }];
+  assert.strictEqual(C.step(g, rng0), 'die');
+  const h = C.createGame({ rng: rng0, wrap: true }); h.food = { x: 5, y: 5 };
+  h.snake = [{ x: 20, y: 10 }, { x: 19, y: 10 }, { x: 0, y: 10 }, { x: 0, y: 11 }];
+  assert.strictEqual(C.step(h, rng0), 'die');
+});
+
+t('growing into the tail cell kills (tail does not vacate when eating)', () => {
+  const g = C.createGame({ rng: rng0 });
+  g.snake = [{x:10,y:10},{x:9,y:10},{x:9,y:11},{x:10,y:11}];
+  g.dir = 'down'; g.pendingDir = 'down'; g.food = { x: 10, y: 11 }; // on the tail
+  assert.strictEqual(C.step(g, rng0), 'die');
+  assert.strictEqual(g.alive, false);
+});
+
+t('two quick turns in one tick cannot reverse the snake', () => {
+  const g = C.createGame({ rng: rng0 }); g.food = { x: 0, y: 0 };
+  assert.strictEqual(C.setDirection(g, 'up'), true);
+  assert.strictEqual(C.setDirection(g, 'left'), false); // still committed to 'right'
+  assert.strictEqual(C.step(g, rng0), 'move');
+  assert.deepStrictEqual(g.snake[0], { x: 10, y: 9 });
+  assert.strictEqual(C.setDirection(g, 'left'), true); // legal once heading up
+});
+
+t('level-up obstacles never land on the snake, food or bonus fruit', () => {
+  // Bonus fruit sitting where the next level's pillars will appear.
+  const g = C.createGame({ rng: rng0 });
+  g.level = 2; g.foods = 9; g.obstacles = C.obstaclesForLevel(2);
+  g.bonus = { x: 5, y: 4 }; g.bonusTicksLeft = 40; // level-3 pillar cell
+  g.food = { x: 11, y: 10 };
+  assert.strictEqual(C.step(g, rng0), 'levelup');
+  assert.strictEqual(g.level, 3);
+  assert.ok(!g.obstacles.some(o => o.x === 5 && o.y === 4), 'obstacle on bonus');
+  assert.deepStrictEqual(g.bonus, { x: 5, y: 4 });
+  assert.ok(!g.obstacles.some(o => g.snake.some(s => s.x === o.x && s.y === o.y)), 'obstacle on snake');
+  assert.ok(!g.obstacles.some(o => o.x === g.food.x && o.y === g.food.y), 'obstacle on food');
+  // Snake body over a cell the next pattern wants (level-9 arrowhead at 8,10).
+  const h = C.createGame({ rng: rng0 });
+  h.level = 8; h.foods = 39; h.obstacles = C.obstaclesForLevel(8);
+  h.food = { x: 11, y: 10 };
+  assert.strictEqual(C.step(h, rng0), 'levelup');
+  assert.strictEqual(h.level, 9);
+  assert.ok(!h.obstacles.some(o => h.snake.some(s => s.x === o.x && s.y === o.y)), 'obstacle on snake');
+  assert.ok(!h.obstacles.some(o => o.x === h.food.x && o.y === h.food.y), 'obstacle on food');
+  if (h.bonus) assert.ok(!h.obstacles.some(o => o.x === h.bonus.x && o.y === h.bonus.y), 'obstacle on bonus');
+});
+
+t('obstacle patterns stay in bounds, de-duplicated, spawn clear (levels 1-15)', () => {
+  let prev = 0;
+  for (let l = 1; l <= 15; l++) {
+    const o = C.obstaclesForLevel(l);
+    assert.ok(o.length >= prev, 'level ' + l + ' shrank'); prev = o.length;
+    const keys = new Set(o.map(p => p.x + ',' + p.y));
+    assert.strictEqual(keys.size, o.length, 'level ' + l + ' duplicates');
+    for (const p of o) assert.ok(p.x >= 0 && p.x < C.COLS && p.y >= 0 && p.y < C.ROWS, 'level ' + l + ' out of bounds');
+    assert.ok(!o.some(p => (p.x === 10 && p.y === 10) || (p.x === 9 && p.y === 10)), 'level ' + l + ' blocks spawn');
+  }
+});
+
+t('bonus expiry boundary: last tick still edible, then gone', () => {
+  const g = C.createGame({ rng: rng0 }); g.food = { x: 0, y: 0 };
+  g.bonus = { x: 0, y: 20 }; g.bonusTicksLeft = 2;
+  C.step(g, rng0);
+  assert.deepStrictEqual(g.bonus, { x: 0, y: 20 }); assert.strictEqual(g.bonusTicksLeft, 1);
+  C.step(g, rng0);
+  assert.strictEqual(g.bonus, null); assert.strictEqual(g.bonusTicksLeft, 0);
+  const h = C.createGame({ rng: rng0 }); h.food = { x: 0, y: 0 };
+  h.bonus = { x: 11, y: 10 }; h.bonusTicksLeft = 1; // eaten on its final tick
+  assert.strictEqual(C.step(h, rng0), 'bonus');
+  assert.strictEqual(h.score, 50); assert.strictEqual(h.snake.length, 4);
+});
+
+t('active bonus is not replaced or re-timed at the next level-up', () => {
+  const g = C.createGame({ rng: rng0 });
+  g.level = 2; g.foods = 9; g.obstacles = C.obstaclesForLevel(2);
+  g.bonus = { x: 0, y: 20 }; g.bonusTicksLeft = 40; g.food = { x: 11, y: 10 };
+  assert.strictEqual(C.step(g, rng0), 'levelup');
+  assert.deepStrictEqual(g.bonus, { x: 0, y: 20 });
+  assert.strictEqual(g.bonusTicksLeft, 39); // counted down, not reset to 45
+});
+
+t('placeFood excludes current food/bonus and returns null on a full board', () => {
+  const g = C.createGame({ rng: rng0 });
+  g.food = { x: 0, y: 0 }; g.bonus = { x: 1, y: 0 };
+  assert.deepStrictEqual(C.placeFood(g, rng0), { x: 2, y: 0 });
+  const full = C.createGame({ rng: rng0 });
+  full.snake = [];
+  for (let y = 0; y < C.ROWS; y++) for (let x = 0; x < C.COLS; x++) full.snake.push({ x, y });
+  full.food = null; full.bonus = null;
+  assert.strictEqual(C.placeFood(full, rng0), null);
+  full.snake = full.snake.filter(c => !(c.x === 20 && c.y === 20));
+  assert.deepStrictEqual(C.placeFood(full, () => 0.999), { x: 20, y: 20 });
+});
+
+t('speed modes: exact intervals, caps, unknown mode falls back to normal', () => {
+  assert.strictEqual(C.speedForLevel(1, 'normal'), 170);
+  assert.strictEqual(C.speedForLevel(1, 'chill'), 247);
+  assert.strictEqual(C.speedForLevel(1, 'turbo'), 116);
+  assert.strictEqual(C.speedForLevel(8, 'normal'), 70); // base floor
+  assert.strictEqual(C.speedForLevel(99, 'turbo'), 48);
+  assert.strictEqual(C.speedForLevel(99, 'chill'), 102);
+  for (const mode of ['chill', 'normal', 'turbo']) {
+    let prev = Infinity;
+    for (let l = 1; l <= 20; l++) {
+      const s = C.speedForLevel(l, mode);
+      assert.ok(s <= prev && s >= 45, mode + ' level ' + l); prev = s;
+    }
+  }
+  assert.strictEqual(C.nextSpeedMode('bogus'), 'normal');
+  assert.strictEqual(C.nextSpeedMode(undefined), 'normal');
+});
+
+t('food score scales with level', () => {
+  const g = C.createGame({ rng: rng0 });
+  g.level = 3; g.foods = 10; g.obstacles = []; g.food = { x: 11, y: 10 };
+  assert.strictEqual(C.step(g, rng0), 'eat');
+  assert.strictEqual(g.score, 14); // 10 + (3-1)*2
+});
+
+t('guards: dead game is a no-op, invalid direction rejected, length-1 may reverse', () => {
+  const g = C.createGame({ rng: rng0 }); g.food = { x: 0, y: 0 };
+  g.alive = false;
+  assert.strictEqual(C.step(g, rng0), 'die');
+  assert.strictEqual(g.ticks, 0); assert.strictEqual(g.score, 0);
+  assert.strictEqual(C.setDirection(g, 'up'), false);
+  const h = C.createGame({ rng: rng0 });
+  assert.strictEqual(C.setDirection(h, 'north'), false);
+  assert.strictEqual(h.pendingDir, 'right');
+  h.snake = [{ x: 10, y: 10 }];
+  assert.strictEqual(C.setDirection(h, 'left'), true);
+});
+
+t('filling the board wins', () => {
+  const g = C.createGame({ rng: rng0 });
+  g.snake = [{ x: 10, y: 10 }];
+  for (let y = 0; y < C.ROWS; y++) for (let x = 0; x < C.COLS; x++)
+    if (!(x === 10 && y === 10) && !(x === 11 && y === 10)) g.snake.push({ x, y });
+  g.food = { x: 11, y: 10 };
+  assert.strictEqual(C.step(g, rng0), 'win');
+  assert.strictEqual(g.won, true); assert.strictEqual(g.alive, false);
+  assert.strictEqual(g.snake.length, C.COLS * C.ROWS);
+});
+
+t('no room for bonus fruit leaves no dangling bonus timer', () => {
+  const g = C.createGame({ rng: rng0 });
+  g.snake = [{ x: 10, y: 10 }];
+  for (let y = 0; y < C.ROWS; y++) for (let x = 0; x < C.COLS; x++)
+    if (!(x === 10 && y === 10) && !(x === 11 && y === 10) && !(x === 0 && y === 0)) g.snake.push({ x, y });
+  g.foods = 4; g.food = { x: 11, y: 10 }; // level-up eat; one cell left for food, none for bonus
+  assert.strictEqual(C.step(g, rng0), 'levelup');
+  assert.deepStrictEqual(g.food, { x: 0, y: 0 });
+  assert.strictEqual(g.bonus, null);
+  assert.strictEqual(g.bonusTicksLeft, 0);
+});
+
 console.log(`\n${n} tests passed`);

@@ -38,11 +38,15 @@ drafts: `STORE-LISTING.md`. Assets in `store/`.
 ## Tests
 
 ```bash
-node tests/test_core.js   # 18 tests for the pure game logic
+node tests/test_core.js   # 33 tests for the pure game logic
 ```
 
 All game rules (movement, collisions, levels, obstacles, bonus fruit) live in
-`snake-core.js`, shared by the web UI, the Android app and the Node tests.
+`snake-core.js`, shared by the web UI, the Android app, the Windows build and
+the Node tests — one core, so Android and Windows always play by identical
+rules. The Android copy in `android/assets/` is refreshed from the root file
+by `android/build-apk.sh`; the Windows build copies it in
+`windows/build-windows.sh`.
 
 
 ## v1.3 (22 Dec 2026)
