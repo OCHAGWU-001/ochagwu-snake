@@ -9,6 +9,8 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var game = null, timer = null, running = false, paused = false;
+  var reviveUsed = false;
+  function isPremium() { return !!(window.OchagwuPremium && window.OchagwuPremium.state.premium); }
   var wrap = localStorage.getItem('snake-wrap') === '1';
   var sound = localStorage.getItem('snake-sound') !== '0';
   var speedMode = localStorage.getItem('snake-speed') || 'normal';
@@ -94,8 +96,10 @@
     for (i = game.snake.length - 1; i >= 0; i--) {
       var s = game.snake[i], t = game.snake.length > 1 ? i / (game.snake.length - 1) : 0;
       var pad = 1.5 + t * 4;
-      ctx.fillStyle = i === 0 ? '#b6f34d' : 'rgb(' + Math.round(52 - t * 20) + ',' +
-        Math.round(224 - t * 90) + ',' + Math.round(122 - t * 40) + ')';
+      ctx.fillStyle = isPremium() /* Premium Golden Crown skin */
+        ? (i === 0 ? '#ffe066' : 'rgb(' + Math.round(245 - t * 60) + ',' + Math.round(197 - t * 70) + ',40)')
+        : (i === 0 ? '#b6f34d' : 'rgb(' + Math.round(52 - t * 20) + ',' +
+          Math.round(224 - t * 90) + ',' + Math.round(122 - t * 40) + ')');
       if (i === 0) { ctx.shadowColor = 'rgba(182,243,77,.8)'; ctx.shadowBlur = 16; }
       roundRect(s.x * CELL + pad, s.y * CELL + pad, CELL - pad * 2, CELL - pad * 2, 9);
       ctx.fill(); ctx.shadowBlur = 0;
@@ -107,6 +111,8 @@
         [[ex - px, ey - py], [ex + px, ey + py]].forEach(function (e) {
           ctx.beginPath(); ctx.arc(e[0], e[1], 3.4, 0, Math.PI * 2); ctx.fill();
         });
+        if (isPremium()) { ctx.font = Math.round(CELL * 0.8) + 'px sans-serif';
+          ctx.textAlign = 'center'; ctx.fillText('👑', s.x * CELL + CELL / 2, s.y * CELL - 2); }
       }
     }
     $('score').textContent = game.score;
@@ -139,11 +145,20 @@
     else if (ev === 'bonus') { buzz([30, 40, 30]); beep(990, 140); setTimeout(function () { beep(1320, 140); }, 90); }
     else if (ev === 'levelup') { showToast(); beep(523, 110); setTimeout(function () { beep(784, 160); }, 100); schedule(); }
     draw();
+    if (ev === 'die' && isPremium() && !reviveUsed) { // Premium Second Chance, once per game
+      reviveUsed = true;
+      game.alive = true;
+      game.snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+      game.dir = 'right'; game.pendingDir = 'right';
+      var t2 = $('toast'); if (t2) { t2.textContent = '👑 Premium Second Chance — you are back!'; t2.classList.add('show');
+        setTimeout(function(){ t2.classList.remove('show'); }, 1800); }
+      beep(880, 160); draw(); return;
+    }
     if (ev === 'die' || ev === 'win') gameOver(ev === 'win');
   }
 
   function start() {
-    game = C.createGame({ wrap: wrap });
+    game = C.createGame({ wrap: wrap }); reviveUsed = false;
     try { // Rewarded-ad Golden Boost: start with a golden fruit (+50)
       var boost = JSON.parse(localStorage.getItem('ochagwu_golden_boost') || '{}');
       if (boost.count > 0) {

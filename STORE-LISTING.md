@@ -5,7 +5,7 @@
 - Full description: The classic Snake, polished: levels that speed up and
   add obstacle patterns, golden bonus fruit worth +50, walls or wrap mode,
   swipe / D-pad / keyboard controls, sound and haptics, and a persistent
-  on-device high score. Fully offline — no accounts, no tracking by the app itself,
+  on-device high score. Fully offline — no account needed; free version shows ads, Premium removes ads and unlocks extras,
   no permissions. Built by Isaac Ochagwu Ijachi.
 - Category: Games > Arcade. Assets: `store/icon-512.png`,
   `store/feature-graphic.png`, `store/phone-1.png`, `store/phone-2.png`.

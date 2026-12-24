@@ -1,7 +1,7 @@
 # OCHAGWU Snake 🐍
 
 A polished, **fully offline** Snake game with levels, obstacles, golden bonus
-fruit and a persistent high score — no account, no tracking, no internet needed.
+fruit and a persistent high score — no account needed; free version supported by ads, Premium removes ads and unlocks extras.
 
 **Author: Isaac Ochagwu Ijachi**
 

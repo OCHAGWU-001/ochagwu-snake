@@ -41,3 +41,10 @@ eq(P.parseHelperOut('{"premium":false,"status":"check"}').premium, false);
 eq(P.parseHelperOut('not json'), null);
 eq(P.parseHelperOut(''), null);
 console.log(`premium/ads tests: ALL PASS (${n} checks)`);
+// separate Premium app edition (Isaac 24 Dec 2026)
+eq(P.isSeparatePremium({separatePremium:true}), true);
+eq(P.isSeparatePremium({}), false);
+eq(P.premiumStoreUrl({addonStoreId:'9NDVFGZ99667'}), 'https://apps.microsoft.com/detail/9NDVFGZ99667');
+eq(P.premiumStoreUrl({separatePremiumStoreId:'9ABC', addonStoreId:'9NDVFGZ99667'}), 'https://apps.microsoft.com/detail/9ABC');
+eq(P.premiumStoreUrl({}), null);
+console.log('separate-premium checks: PASS');

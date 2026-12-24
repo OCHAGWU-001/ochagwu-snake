@@ -74,7 +74,13 @@
     }
     return null;
   }
-  var api = { parseHelperOut: parseHelperOut, HOUSE_APPS: HOUSE_APPS, GRACE_MS: GRACE_MS, AD_TYPES: AD_TYPES,
+  function isSeparatePremium(cfg) { return !!(cfg && cfg.separatePremium); }
+  function premiumStoreUrl(cfg) {
+    var id = cfg && (cfg.separatePremiumStoreId || cfg.addonStoreId);
+    return id ? 'https://apps.microsoft.com/detail/' + id : null;
+  }
+  var api = { parseHelperOut: parseHelperOut, isSeparatePremium: isSeparatePremium,
+    premiumStoreUrl: premiumStoreUrl, HOUSE_APPS: HOUSE_APPS, GRACE_MS: GRACE_MS, AD_TYPES: AD_TYPES,
     INTERSTITIAL_COOLDOWN_MS: INTERSTITIAL_COOLDOWN_MS, SESSION_WARMUP_MS: SESSION_WARMUP_MS,
     REWARD_PASS_MS: REWARD_PASS_MS, pickHouseApp: pickHouseApp,
     entitlementActive: entitlementActive, canShowAds: canShowAds, canReward: canReward,
@@ -95,7 +101,7 @@
   store.set('ochagwu_seen', { at: sessionStart });
   var consentRec = store.get('ochagwu_ad_consent');
   var passUntil = (store.get('ochagwu_reward_pass') || {}).until || 0;
-  var state = { premium: entitlementActive(store.get('ochagwu_entitlement'), Date.now()),
+  var state = { premium: isSeparatePremium(cfg) || entitlementActive(store.get('ochagwu_entitlement'), Date.now()),
                 consent: !!(consentRec && consentRec.yes),
                 consentSet: !!consentRec, firstLaunch: firstLaunch,
                 rewardPass: passUntil > Date.now(), passUntil: passUntil };
@@ -240,11 +246,17 @@
       '<strong>⭐ OCHAGWU Premium — $' + cfg.priceUsd.toFixed(2) + ' once</strong>' +
       '<div>Free version: full app with reasonable ads. Premium: ' +
         (cfg.premiumPerks || 'remove ads and unlock pro features.') + '</div>';
-    if (state.premium) html += '<div>✅ Premium active — no ads. Thank you!</div>';
+    if (isSeparatePremium(cfg)) html += '<div>✅ Premium edition — everything unlocked, no ads. Thank you!</div>';
+    else if (state.premium) html += '<div>✅ Premium active — no ads. Thank you!</div>';
     else {
-      html += '<div style="margin:8px 0"><button id="och-buy" ' + (buyReady ? '' : 'disabled') + '>Buy Premium</button> ' +
-        '<button id="och-restore" ' + (buyReady ? '' : 'disabled') + '>Restore purchase</button>' +
-        (buyReady ? '' : ' <span>Coming soon to the Microsoft Store — no charge today.</span>') + '</div>';
+      var storeUrl = premiumStoreUrl(cfg);
+      html += '<div style="margin:8px 0">' +
+        (buyReady ? '<button id="och-buy">Buy Premium</button> <button id="och-restore">Restore purchase</button>'
+                  : (storeUrl ? '<a href="' + storeUrl + '" target="_blank" rel="noopener"><button type="button">Get Premium on Microsoft Store</button></a>'
+                              : '<span>Premium is coming soon — no charge today, every feature here stays free.</span>')) +
+        (cfg.separatePremiumStoreId && buyReady
+          ? ' <a href="https://apps.microsoft.com/detail/' + cfg.separatePremiumStoreId + '" target="_blank" rel="noopener">Or get the separate Premium app</a>' : '') +
+        '</div>';
       if (cfg.mgUnits.rewarded)
         html += '<div style="margin:8px 0"><button id="och-reward"></button></div>';
       if (!state.consentSet)
