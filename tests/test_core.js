@@ -333,4 +333,11 @@ t('no room for bonus fruit leaves no dangling bonus timer', () => {
   assert.strictEqual(g.bonusTicksLeft, 0);
 });
 
+t('placeFood clamps an out-of-range rng instead of returning undefined', () => {
+  const g = C.createGame({ rng: rng0 });
+  const last = C.placeFood(g, () => 1); // exactly 1 used to index past the end
+  assert.ok(last && last.x >= 0 && last.x < C.COLS && last.y >= 0 && last.y < C.ROWS);
+  assert.deepStrictEqual(C.placeFood(g, () => NaN), C.placeFood(g, rng0));
+  assert.deepStrictEqual(C.placeFood(g, () => -1), C.placeFood(g, rng0));
+});
 console.log(`\n${n} tests passed`);

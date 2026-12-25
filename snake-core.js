@@ -106,7 +106,12 @@
           !(state.food && state.food.x === x && state.food.y === y)) free.push(c);
     }
     if (!free.length) return null;
-    return free[Math.floor(rng() * free.length)];
+    // Clamp the index: an rng returning exactly 1 (or NaN/negative from a
+    // stub) used to yield undefined food, which could never be eaten.
+    var idx = Math.floor(rng() * free.length);
+    if (!(idx >= 0)) idx = 0;
+    if (idx >= free.length) idx = free.length - 1;
+    return free[idx];
   }
 
   function setDirection(state, dir) {
