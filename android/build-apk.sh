@@ -19,11 +19,11 @@ BT="$SDK/build-tools/36.0.0"
 AJAR="$SDK/platforms/android-36/android.jar"
 APP="$HOME/workspace/github-apps/ochagwu-snake/android"
 ROOT="$(dirname "$APP")"
-VERSION_NAME="1.3"; VERSION_CODE=4
+VERSION_NAME="1.5"; VERSION_CODE=6
 OUT="$APP/builds"; mkdir -p "$OUT" "$APP/obj" "$APP/gen" "$APP/assets"
 cd "$APP"
 # Keep the WebView assets identical to the web app (single source of truth).
-cp "$ROOT/index.html" "$ROOT/style.css" "$ROOT/app.js" "$ROOT/snake-core.js" assets/
+cp "$ROOT/index.html" "$ROOT/style.css" "$ROOT/app.js" "$ROOT/premium.js" "$ROOT/snake-core.js" assets/
 rm -rf obj/classes obj/res.zip obj/unsigned.apk obj/aligned.apk obj/classes.dex
 "$BT/aapt2" compile --dir res -o obj/res.zip
 "$BT/aapt2" link -o obj/unsigned.apk -I "$AJAR" --manifest AndroidManifest.xml -A assets \
