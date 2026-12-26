@@ -340,4 +340,12 @@ t('placeFood clamps an out-of-range rng instead of returning undefined', () => {
   assert.deepStrictEqual(C.placeFood(g, () => NaN), C.placeFood(g, rng0));
   assert.deepStrictEqual(C.placeFood(g, () => -1), C.placeFood(g, rng0));
 });
+t('corrupt foods/level values cannot produce level 0, NaN speed or undefined name', () => {
+  assert.strictEqual(C.levelForFoods(-5), 1);
+  assert.strictEqual(C.levelForFoods(NaN), 1);
+  assert.strictEqual(C.levelName(0), 'Meadow');
+  assert.strictEqual(C.levelName(NaN), 'Meadow');
+  assert.ok(Number.isFinite(C.speedForLevel(NaN, 'normal')));
+  assert.strictEqual(C.speedForLevel(1, 'normal'), 170);
+});
 console.log(`\n${n} tests passed`);

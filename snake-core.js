@@ -53,7 +53,8 @@
 
   var SPEED_MODES = { chill: 1.45, normal: 1, turbo: 0.68 };
   function speedForLevel(level, mode) {
-    var base = Math.max(70, 170 - (level - 1) * 16); // ms per step, normal mode
+    var lv = (typeof level === 'number' && isFinite(level)) ? Math.max(1, level) : 1;
+    var base = Math.max(70, 170 - (lv - 1) * 16); // ms per step, normal mode
     var factor = SPEED_MODES[mode] || 1;
     return Math.max(45, Math.round(base * factor));
   }
@@ -63,9 +64,9 @@
     if (i < 0) return 'normal'; // unknown/missing mode falls back to normal
     return order[(i + 1) % order.length];
   }
-  function levelForFoods(foods) { return 1 + Math.floor(foods / FOODS_PER_LEVEL); }
+  function levelForFoods(foods) { var f = (typeof foods === 'number' && isFinite(foods) && foods > 0) ? foods : 0; return 1 + Math.floor(f / FOODS_PER_LEVEL); }
   var LEVEL_NAMES = ['Meadow','Corner Blocks','Pillars','Crossroads','Diamond','Twin Gates','Zigzag','Inner Ring','Arrowheads','Fortress'];
-  function levelName(level) { return level <= 10 ? LEVEL_NAMES[level-1] : 'Fortress +' + (level-10); }
+  function levelName(level) { var l = (typeof level === 'number' && isFinite(level)) ? Math.max(1, Math.floor(level)) : 1; return l <= 10 ? LEVEL_NAMES[l-1] : 'Fortress +' + (l-10); }
   /* Christmas theme: Dec 1-27, auto-off Dec 28 (3 days after Christmas). */
   function isChristmasSeason(date) {
     var d = date || new Date();
